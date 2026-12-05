@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b131c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pooly Pro · Suivi clients</title>
+<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@500&display=swap">
+<style id="css">
+/* VOICE: outil de terrain du pisciniste, sobre et sûr de lui
+   IDEA: le même boîtier que Pooly 1.6, mais tourné vers les clients
+   PICTURE: l'anneau d'eau lumineux de l'accueil, chiffre de la semaine au centre
+   COLOUR+TYPE: bleu nuit #0b131c, cartes #131d28, cyan #4cc9e8, jaune #f2c511 ; Roboto
+   LAYOUT: colonne mobile 480px, en-tête marque, contenu, onglets collés en bas */
+:root{color-scheme:dark;--bg:#0b131c;--card:#131d28;--card2:#1a2633;--line:#243444;--ink:#eef4f8;--mut:#93a4b4;--cy:#4cc9e8;--cy2:#1e6f86;--ye:#f2c511;--ok:#3ad07f;--bad:#ff6b5e;--font:"Roboto",system-ui,sans-serif;--mono:"Roboto Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="shell">
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 6px}
+.brand b{display:block;color:var(--cy);font-weight:700;font-size:17px;letter-spacing:.42em}
+.brand span{color:var(--mut);font-size:19px}
+.round{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;position:relative;flex:none}
+.round i{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.sync{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mut);font-size:14px;padding:2px 20px 0}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.sync.warn i{background:var(--ye)}.sync.err i{background:var(--bad)}
+main{flex:1;padding:12px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.nav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;min-height:58px;justify-content:center}
+.nav button[aria-current=page]{color:var(--cy)}
+.nav svg{width:26px;height:26px}
+</style>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>POOLY PRO</b><span id="ent">Suivi clients</span></div>
+    <button class="round" data-act="go" data-v="reglages" aria-label="Réglages"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><i id="dot" hidden></i></button>
+  </header>
+  <div class="sync" id="sync"><i></i><span>Chargement…</span></div>
+  <main id="root"></main>
+  <nav class="nav" id="nav">
+    <button data-act="go" data-v="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+    <button data-act="go" data-v="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>Clients</button>
+    <button data-act="go" data-v="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 11l2 2 4-4M8.5 17h7"/></svg>Passages</button>
+    <button data-act="go" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5l8.5 4.5v10L12 21.5 3.5 17V7z"/><path d="M3.5 7L12 11.5 20.5 7M12 11.5v10"/></svg>Stock</button>
+    <button data-act="go" data-v="facture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M14.5 2.5v4.5h4.5M9 12h7M9 16h5"/></svg>Factures</button>
+  </nav>
+</div>
+<div id="modal" class="modal" hidden></div>
+</div>
+
+<style>
+/* composants partagés par les vues */
+h1{margin:4px 0 0;font-size:30px;font-weight:500;line-height:1.1;text-wrap:balance}
+h2{margin:0;font-size:20px;font-weight:500}
+.lbl{color:var(--mut);font-size:13px;letter-spacing:.22em;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card.tight{padding:14px 16px;gap:8px}
+.hero{position:relative;aspect-ratio:1;width:min(100%,360px);margin:0 auto;display:grid;place-items:center}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.hero .big{font-size:clamp(76px,24vw,118px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.hero .sub{color:var(--cy);font-size:20px;font-weight:500}
+.meteo{text-align:center;color:var(--mut);font-size:16px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px;gap:4px}
+.seg button{border:0;background:none;border-radius:999px;min-height:46px;font-weight:500;font-size:15px;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--ye);color:#1a1400}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:16px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.tile .n{font-size:34px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile b{font-size:18px;font-weight:700}
+.tile small{color:var(--mut);font-size:14px}
+.ic{width:34px;height:34px;color:var(--cy)}
+.pill{display:inline-block;align-self:flex-start;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--cy);color:#06222b;white-space:nowrap}
+.pill.y{background:var(--ye);color:#1a1400}.pill.g{background:var(--card2);color:var(--mut)}.pill.r{background:var(--bad);color:#2a0905}.pill.ok{background:var(--ok);color:#03210f}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px 16px;width:100%;text-align:left}
+.row .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.row b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mut);font-size:14px}
+.row .r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.list{display:flex;flex-direction:column;gap:8px}
+.date{font-family:var(--mono);font-size:13px;color:var(--cy)}
+.btn{min-height:50px;border:0;border-radius:999px;background:var(--cy);color:#06222b;font-weight:700;padding:0 20px;font-size:15.5px}
+.btn.y{background:var(--ye);color:#1a1400}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:none;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1 1 auto}
+.back{align-self:flex-start;border:0;background:none;color:var(--cy);font-weight:500;padding:6px 0;font-size:15px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:7px 12px;margin:0;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
+.empty{border:1px dashed var(--line);border-radius:22px;padding:22px;text-align:center;color:var(--mut)}
+.note{color:var(--mut);font-size:13.5px}
+.search{display:flex;gap:8px}
+input,select,textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--mut)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg .w{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;background:var(--card2);font-size:15px}
+.chk input{width:24px;height:24px;flex:none;accent-color:var(--cy);padding:0}
+.mes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mes div{background:var(--card2);border-radius:14px;padding:8px 10px}
+.mes small{display:block;color:var(--mut);font-size:12.5px}
+.mes b{font-family:var(--mono);font-weight:500;font-size:16px}
+.mes .ok b{color:var(--ok)}.mes .ko b{color:var(--ye)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{color:var(--mut);font-weight:500;text-align:left;font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{border:0;font-weight:500}tr.ttc td{font-size:18px;color:var(--ye);font-weight:700;border:0}
+.stockbar{height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:6px}
+.stockbar i{display:block;height:100%;background:var(--cy)}
+.stockbar.low i{background:var(--bad)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card2);font-size:22px;line-height:1}
+.qty b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 44px;gap:8px;align-items:center}
+.pl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--bad);font-size:20px}
+.modal{position:fixed;inset:0;background:rgba(3,8,12,.72);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;width:100%;max-width:480px;max-height:94vh;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;animation:up .22s ease-out}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;background:var(--bg);padding:8px 0;z-index:1}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;flex:none}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ye);color:#1a1400;border-radius:999px;padding:10px 18px;font-weight:700;z-index:30;max-width:90vw;text-align:center}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.sec a,.sec button.l{color:var(--cy);background:none;border:0;font-weight:500;font-size:15px}
+pre.copy{white-space:pre-wrap;background:var(--card2);border-radius:14px;padding:12px;font-size:13px;max-height:220px;overflow:auto;margin:0}
+</style>
+
+<script id="data" type="application/json">{"v":1,"demo":true,"savedAt":0,"cfg":{"ent":"","tva":20,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Parois et ligne d'eau brossées","Fond aspiré / robot passé","Contre-lavage et rinçage du filtre","Pression du filtre contrôlée","Analyse de l'eau","Produits ajoutés","Niveau d'eau vérifié","Électrolyseur / régulation contrôlés","Local technique vérifié (fuites)"]},"clients":[{"id":"c1","type":"Particulier","nom":"Martin","prenom":"Sophie","societe":"","tel":"06 12 34 56 78","email":"","adresse":"12 chemin des Pins","ville":"Sausset-les-Pins","acces":"Portail code 2580, chien gentil","contrat":"Tous les 15 jours","tarif":45,"actif":true,"notes":"Préfère les passages le matin.","piscine":{"forme":"Rectangulaire","implantation":"Enterrée","L":8,"l":4,"pmin":1.2,"pmax":1.8,"vol":"","revetement":"Liner","filtration":"Sable","pompe":"Hayward 0,75 CV","traitement":"Électrolyse au sel","chauffage":"Pompe à chaleur","couverture":"Volet roulant","robot":"Dolphin E10","local":"Local enterré derrière le pool house","annee":"2015","rem":""}},{"id":"c2","type":"Résidence / copro","nom":"","prenom":"","societe":"Résidence Les Calanques","tel":"04 42 00 00 00","email":"","adresse":"Av. du Port","ville":"Carry-le-Rouet","acces":"Badge chez le gardien","contrat":"Hebdomadaire","tarif":70,"actif":true,"notes":"Contact : le gardien.","piscine":{"forme":"Libre","implantation":"Enterrée","L":15,"l":7,"pmin":1,"pmax":2,"vol":"","revetement":"Carrelage","filtration":"Verre","pompe":"2 × 1,5 CV","traitement":"Régulation pH / Rx","chauffage":"Aucun","couverture":"Aucune","robot":"","local":"Sous-sol bâtiment B","annee":"","rem":"Registre sanitaire à signer à chaque passage."}},{"id":"c3","type":"Location saisonnière","nom":"Rossi","prenom":"","societe":"","tel":"07 88 11 22 33","email":"","adresse":"Quartier du Rouet","ville":"Carry-le-Rouet","acces":"Clé dans la boîte à code (1966)","contrat":"Hebdomadaire","tarif":50,"actif":true,"notes":"Passage le samedi entre deux locations.","piscine":{"forme":"Ronde","implantation":"Hors-sol","L":5,"l":5,"pmin":1.2,"pmax":1.2,"vol":"","revetement":"PVC armé","filtration":"Cartouche","pompe":"","traitement":"Chlore (galets)","chauffage":"Aucun","couverture":"Bâche à bulles","robot":"","local":"Abri de jardin","annee":"","rem":""}}],"produits":[{"id":"p1","nom":"Chlore galets 250 g","cat":"Désinfection","unite":"kg","prix":11.5,"stock":18,"seuil":5},{"id":"p2","nom":"Chlore choc granulés","cat":"Désinfection","unite":"kg","prix":14,"stock":6,"seuil":3},{"id":"p3","nom":"pH moins poudre","cat":"Équilibre de l'eau","unite":"kg","prix":4.9,"stock":12,"seuil":5},{"id":"p4","nom":"pH plus poudre","cat":"Équilibre de l'eau","unite":"kg","prix":5.5,"stock":2,"seuil":3},{"id":"p5","nom":"Sel piscine (sac 25 kg)","cat":"Électrolyse","unite":"sac","prix":9,"stock":10,"seuil":4},{"id":"p6","nom":"Floculant liquide","cat":"Clarifiant / floculant","unite":"L","prix":12,"stock":4,"seuil":2},{"id":"p7","nom":"Anti-algues","cat":"Anti-algues","unite":"L","prix":13.5,"stock":5,"seuil":2},{"id":"p8","nom":"Cartouche filtre","cat":"Pièces / accessoires","unite":"pièce","prix":28,"stock":3,"seuil":1}],"passages":[{"id":"a1","clientId":"c2","date":"2026-11-14","heure":"08:30","duree":60,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Fond aspiré / robot passé","Analyse de l'eau","Produits ajoutés"],"mes":{"ph":"7.6","cl":"1.2","tac":"","stab":"","sel":"","temp":"16"},"lignes":[{"pid":"p3","q":1},{"pid":"p2","q":1}],"notes":"","mo":true,"facture":true},{"id":"a2","clientId":"c1","date":"2026-11-18","heure":"09:00","duree":45,"checks":["Skimmers et panier de pompe vidés","Parois et ligne d'eau brossées","Contre-lavage et rinçage du filtre","Analyse de l'eau"],"mes":{"ph":"7.2","cl":"1.5","tac":"100","stab":"","sel":"4.2","temp":"15"},"lignes":[],"notes":"RAS","mo":true,"facture":false},{"id":"a3","clientId":"c2","date":"2026-11-21","heure":"08:30","duree":60,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Fond aspiré / robot passé","Analyse de l'eau","Produits ajoutés"],"mes":{"ph":"7.4","cl":"0.8","tac":"","stab":"","sel":"","temp":"14"},"lignes":[{"pid":"p1","q":1.5}],"notes":"","mo":true,"facture":false},{"id":"a4","clientId":"c3","date":"2026-11-28","heure":"11:00","duree":40,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Analyse de l'eau","Produits ajoutés"],"mes":{"ph":"7.8","cl":"0.3","tac":"","stab":"","sel":"","temp":"13"},"lignes":[{"pid":"p2","q":0.5},{"pid":"p3","q":0.5},{"pid":"p6","q":0.5}],"notes":"Eau trouble, floculant ajouté. Repasser filtre.","mo":true,"facture":false},{"id":"a5","clientId":"c2","date":"2026-11-28","heure":"08:30","duree":60,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Fond aspiré / robot passé","Contre-lavage et rinçage du filtre","Analyse de l'eau","Produits ajoutés"],"mes":{"ph":"7.3","cl":"1.4","tac":"","stab":"","sel":"","temp":"13"},"lignes":[{"pid":"p1","q":1}],"notes":"","mo":true,"facture":false},{"id":"a6","clientId":"c1","date":"2026-12-02","heure":"09:15","duree":45,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Parois et ligne d'eau brossées","Analyse de l'eau","Électrolyseur / régulation contrôlés"],"mes":{"ph":"7.3","cl":"1.1","tac":"","stab":"","sel":"3.9","temp":"12"},"lignes":[{"pid":"p5","q":1}],"notes":"Ajout d'un sac de sel.","mo":true,"facture":false},{"id":"a7","clientId":"c2","date":"2026-12-04","heure":"08:30","duree":60,"checks":["Skimmers et panier de pompe vidés","Surface passée à l'épuisette","Fond aspiré / robot passé","Analyse de l'eau","Produits ajoutés"],"mes":{"ph":"7.5","cl":"1","tac":"","stab":"","sel":"","temp":"11"},"lignes":[{"pid":"p3","q":0.5},{"pid":"p1","q":1}],"notes":"","mo":true,"facture":false}]}</script>
+
+<script id="app">
+{
+/* ---------- état & sauvegarde ---------- */
+const $=s=>document.querySelector(s);
+const MK='@@'+'DATA@@';
+const SRC={css:(document.getElementById('css')||{}).textContent,shell:null,app:(document.getElementById('app')||{}).textContent};
+{const sh=document.getElementById('shell');if(sh){const c=sh.cloneNode(true);c.querySelector('#root').innerHTML='';c.querySelector('#modal').innerHTML='';c.querySelector('#modal').setAttribute('hidden','');SRC.shell=c.outerHTML;}}
+const comp=[...document.querySelectorAll('body > style')].map(s=>s.outerHTML).join('');
+let S=JSON.parse(document.getElementById('data').textContent);
+let ART=null,mode='local',ro=false,timer=null;
+try{const l=JSON.parse(localStorage.getItem('poolyPro')||'null');if(l&&l.savedAt>(S.savedAt||0))S=l;}catch(e){}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const fd=s=>s?s.split('-').reverse().join('/'):'—';
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const eur=n=>(+n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const fq=n=>(+n||0).toLocaleString('fr-FR',{maximumFractionDigits:2});
+const dd=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const cl=id=>S.clients.find(c=>c.id===id);
+const pr=id=>S.produits.find(p=>p.id===id);
+const cname=c=>!c?'Client supprimé':(c.societe||[c.prenom,c.nom].filter(Boolean).join(' ')||'Sans nom');
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+
+function setSync(cls,txt){const el=$('#sync');el.className='sync '+cls;el.querySelector('span').textContent=txt}
+function buildDoc(){
+  const json=JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Pooly Pro · Suivi clients</title>\n<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@500&display=swap">\n<style id="css">'+SRC.css+'</style>\n</head>\n<body>\n'+SRC.shell+'\n'+comp+'\n<script id="data" type="application/json">'+json+'<\/script>\n<script id="app">'+SRC.app+'<\/script>\n</body>\n</html>';
+}
+function save(msg){
+  S.savedAt=Date.now();
+  try{localStorage.setItem('poolyPro',JSON.stringify(S))}catch(e){}
+  if(msg)toast(msg);
+  setSync('','Enregistré sur le téléphone · '+nowHM());
+  render();
+}
+let tt;function toast(t){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
+
+/* ---------- calculs ---------- */
+function volume(p){if(!p)return 0;if(num(p.vol))return num(p.vol);const L=num(p.L),l=num(p.l),pm=(num(p.pmin)+num(p.pmax||p.pmin))/2;if(!L||!pm)return 0;
+  if(p.forme==='Ronde')return Math.PI*(L/2)**2*pm;if(p.forme==='Ovale')return Math.PI*(L/2)*((l||L)/2)*pm;return L*(l||L)*pm}
+const FREQ={'Hebdomadaire':7,'Tous les 15 jours':15,'Mensuel':31};
+function lastPass(cid){return S.passages.filter(p=>p.clientId===cid).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure))[0]}
+function lineTotal(ls){return ls.reduce((s,l)=>{const p=pr(l.pid);return s+(p?num(p.prix)*num(l.q):0)},0)}
+function passTotal(p){const c=cl(p.clientId);return lineTotal(p.lignes)+(p.mo&&c?num(c.tarif):0)}
+function weekStart(){const d=new Date();const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)}
+const RANGES={ph:[7,7.4,'pH'],cl:[1,3,'Chlore libre'],tac:[80,120,'TAC'],stab:[0,75,'Stabilisant'],sel:[3,5,'Sel g/L'],temp:[null,null,'Eau °C']};
+function mesHTML(m){if(!m)return'';const k=Object.keys(RANGES).filter(k=>String(m[k]??'')!=='');if(!k.length)return'';
+  return '<div class="mes">'+k.map(x=>{const [a,b,n]=RANGES[x],v=num(m[x]);const cls=a==null?'':(v>=a&&v<=b?'ok':'ko');return `<div class="${cls}"><small>${n}</small><b>${esc(m[x])}</b></div>`}).join('')+'</div>'}
+
+/* ---------- routage ---------- */
+const UI={q:'',ptab:'tous',pclient:'',stab:'tous',fc:'',du:'',au:'',onlyNF:true,ctab:'actifs'};
+try{Object.assign(UI,JSON.parse(sessionStorage.getItem('ppUI')||'{}'))}catch(e){}
+function view(){return (location.hash||'#accueil').slice(1)||'accueil'}
+function go(v){if(location.hash==='#'+v)render();else location.hash=v}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+function render(){
+  try{sessionStorage.setItem('ppUI',JSON.stringify(UI))}catch(e){}
+  $('#ent').textContent=S.cfg.ent||'Suivi clients';
+  const v=view(),root=$('#root');
+  const tab=v.startsWith('client-')?'clients':v;
+  document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.v===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const low=S.produits.filter(p=>num(p.stock)<=num(p.seuil)).length;$('#dot').hidden=!low;
+  if(v.startsWith('client-'))root.innerHTML=vClient(v.slice(7));
+  else root.innerHTML=({accueil:vHome,clients:vClients,passages:vPassages,stock:vStock,facture:vFacture,reglages:vSettings}[v]||vHome)();
+  bindView();
+}
+
+/* ---------- vues ---------- */
+function ring(){return `<svg viewBox="0 0 360 360" aria-hidden="true"><defs><radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="70%" stop-color="#4cc9e8" stop-opacity="0"/><stop offset="86%" stop-color="#4cc9e8" stop-opacity=".16"/><stop offset="100%" stop-color="#4cc9e8" stop-opacity="0"/></radialGradient><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc9e8" stop-opacity=".85"/><stop offset="1" stop-color="#1e6f86" stop-opacity=".5"/></linearGradient></defs><circle cx="180" cy="180" r="178" fill="url(#gl)"/><circle cx="180" cy="180" r="150" fill="none" stroke="#1e3a4a" stroke-width="2"/><circle cx="180" cy="180" r="140" fill="none" stroke="url(#rg)" stroke-width="3"/><circle cx="180" cy="180" r="132" fill="#0a1119"/></svg>`}
+function vHome(){
+  const ws=weekStart(),t=today();
+  const wk=S.passages.filter(p=>p.date>=ws&&p.date<=t);
+  const due=S.clients.filter(c=>c.actif&&FREQ[c.contrat]).map(c=>{const lp=lastPass(c.id);const late=lp?dd(lp.date,t)-FREQ[c.contrat]:99;return{c,lp,late}}).filter(x=>x.late>=0).sort((a,b)=>b.late-a.late);
+  const nf=S.passages.filter(p=>!p.facture);const nfT=nf.reduce((s,p)=>s+passTotal(p),0);
+  const low=S.produits.filter(p=>num(p.stock)<=num(p.seuil));
+  const recent=[...S.passages].sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).slice(0,5);
+  return `${S.demo?'<p class="note">Données d\'exemple : efface-les dans Réglages quand tu commences.</p>':''}
+  <div class="hero">${ring()}<div class="in"><span class="lbl">Cette semaine</span><span class="big">${wk.length}</span><span class="sub">${wk.length>1?'passages faits':'passage fait'}</span></div></div>
+  <p class="meteo">${S.clients.filter(c=>c.actif).length} clients actifs · ${due.length} à voir · ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p>
+  <button class="btn y" data-act="newPass">+ Nouveau passage</button>
+  <div class="grid2">
+    <button class="tile" data-act="go" data-v="facture"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M9 12h7M9 16h5"/></svg><span class="n">${eur(nfT)}</span><b>À facturer</b><span class="pill y">${nf.length} passage${nf.length>1?'s':''}</span></button>
+    <button class="tile" data-act="go" data-v="stock"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5l8.5 4.5v10L12 21.5 3.5 17V7z"/><path d="M3.5 7L12 11.5 20.5 7M12 11.5v10"/></svg><span class="n">${low.length}</span><b>Stock bas</b><span class="pill ${low.length?'r':'ok'}">${low.length?'à commander':'tout va bien'}</span></button>
+  </div>
+  <div class="sec"><h2>Clients à voir</h2></div>
+  <div class="list">${due.length?due.map(x=>`<button class="row" data-act="open" data-id="${esc(x.c.id)}"><span class="t"><b>${esc(cname(x.c))}</b><small>${esc(x.c.contrat)} · ${x.lp?'dernier passage '+fd(x.lp.date):'jamais vu'}</small></span><span class="r"><span class="pill ${x.late>3?'y':''}">${x.lp?(x.late===0?'aujourd\'hui':'+'+x.late+' j'):'nouveau'}</span></span></button>`).join(''):'<div class="empty">Tout le monde est à jour.</div>'}</div>
+  <div class="sec"><h2>Derniers passages</h2><button class="l" data-act="go" data-v="passages">Tout voir</button></div>
+  <div class="list">${recent.map(passRow).join('')||'<div class="empty">Aucun passage pour l\'instant.</div>'}</div>`;
+}
+function passRow(p){const c=cl(p.clientId);const n=S.cfg.checks.length;
+  return `<button class="row" data-act="editPass" data-id="${esc(p.id)}"><span class="t"><span class="date">${fd(p.date)}${p.heure?' · '+esc(p.heure):''}</span><b>${esc(cname(c))}</b><small>${p.checks.length}/${n} tâches · ${p.lignes.length} produit${p.lignes.length>1?'s':''}</small></span><span class="r"><span class="pill ${p.facture?'g':'y'}">${p.facture?'facturé':'à facturer'}</span><small>${eur(passTotal(p))} HT</small></span></button>`}
+
+function vClients(){
+  const q=UI.q.toLowerCase();
+  let ls=S.clients.filter(c=>UI.ctab==='tous'||(UI.ctab==='actifs'?c.actif:!c.actif));
+  if(q)ls=ls.filter(c=>[cname(c),c.ville,c.adresse,c.tel,c.type].join(' ').toLowerCase().includes(q));
+  ls.sort((a,b)=>cname(a).localeCompare(cname(b),'fr'));
+  return `<h1>Clients</h1>
+  <div class="seg">${[['actifs','Actifs'],['inactifs','Inactifs'],['tous','Tous']].map(([k,t])=>`<button data-act="ctab" data-v="${k}" aria-pressed="${UI.ctab===k}">${t}</button>`).join('')}</div>
+  <div class="search"><input id="q" type="search" placeholder="Nom, ville, téléphone…" value="${esc(UI.q)}" aria-label="Rechercher"></div>
+  <button class="btn" data-act="newClient">+ Nouveau client</button>
+  <div class="list">${ls.map(c=>{const lp=lastPass(c.id),v=volume(c.piscine);return `<button class="row" data-act="open" data-id="${esc(c.id)}"><span class="t"><b>${esc(cname(c))}</b><small>${esc(c.ville||'—')} · ${v?fq(v)+' m³':'piscine à renseigner'}</small></span><span class="r"><span class="pill ${c.type==='Particulier'?'':'y'}">${esc(c.type)}</span><small>${lp?fd(lp.date):'aucun passage'}</small></span></button>`}).join('')||'<div class="empty">Aucun client trouvé.</div>'}</div>`;
+}
+
+function vClient(id){
+  const c=cl(id);if(!c)return '<button class="back" data-act="go" data-v="clients">‹ Clients</button><div class="empty">Client introuvable.</div>';
+  const p=c.piscine||{},v=volume(p);
+  const ps=S.passages.filter(x=>x.clientId===id).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
+  const nf=ps.filter(x=>!x.facture);
+  const kv=(a)=>a.filter(([,x])=>x!==''&&x!=null&&x!==0).map(([k,x])=>`<dt>${k}</dt><dd>${esc(x)}</dd>`).join('');
+  const dims=[p.L&&(p.forme==='Ronde'?'Ø '+fq(p.L)+' m':fq(p.L)+' × '+fq(p.l||p.L)+' m'),(p.pmin||p.pmax)&&('prof. '+fq(p.pmin)+(p.pmax&&p.pmax!=p.pmin?' à '+fq(p.pmax):'')+' m')].filter(Boolean).join(', ');
+  return `<button class="back" data-act="go" data-v="clients">‹ Clients</button>
+  <div class="card"><div class="btns" style="justify-content:space-between;align-items:center"><span class="pill ${c.type==='Particulier'?'':'y'}">${esc(c.type)}</span>${c.actif?'':'<span class="pill g">inactif</span>'}</div>
+    <h1>${esc(cname(c))}</h1>${c.societe&&(c.nom||c.prenom)?`<p class="note" style="margin:0">Contact : ${esc([c.prenom,c.nom].filter(Boolean).join(' '))}</p>`:''}
+    <dl class="kv">${kv([['Téléphone',c.tel],['E-mail',c.email],['Adresse',[c.adresse,c.ville].filter(Boolean).join(', ')],['Accès',c.acces],['Contrat',c.contrat],['Tarif passage',c.tarif?eur(c.tarif)+' HT':''],['Notes',c.notes]])}</dl>
+    <div class="btns">${c.tel?`<a class="btn ghost sm" style="display:grid;place-items:center;text-decoration:none" href="tel:${esc(String(c.tel).replace(/[^\d+]/g,''))}">Appeler</a>`:''}<button class="btn ghost sm" data-act="editClient" data-id="${esc(id)}">Modifier</button></div>
+  </div>
+  <button class="btn y" data-act="newPass" data-id="${esc(id)}">+ Nouveau passage</button>
+  <div class="card"><div class="sec" style="margin:0"><h2>La piscine</h2><button class="l" data-act="editPool" data-id="${esc(id)}">Modifier</button></div>
+    ${v?`<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:44px;font-weight:300">${fq(v)}</span><span class="note" style="font-size:16px">m³ ${num(p.vol)?'':'(calculé)'}</span></div>`:''}
+    <dl class="kv">${kv([['Forme',[p.forme,p.implantation].filter(Boolean).join(', ')],['Dimensions',dims],['Revêtement',p.revetement],['Filtration',p.filtration],['Pompe',p.pompe],['Traitement',p.traitement],['Chauffage',p.chauffage],['Couverture',p.couverture],['Robot',p.robot],['Local technique',p.local],['Année',p.annee],['Remarques',p.rem]])||'<dd class="note">Pas encore renseignée.</dd>'}</dl>
+  </div>
+  ${ps[0]&&mesHTML(ps[0].mes)?`<div class="card tight"><span class="lbl">Dernière analyse · ${fd(ps[0].date)}</span>${mesHTML(ps[0].mes)}</div>`:''}
+  <div class="sec"><h2>Passages (${ps.length})</h2>${nf.length?`<button class="l" data-act="factClient" data-id="${esc(id)}">Facturer ${nf.length}</button>`:''}</div>
+  <div class="list">${ps.map(passRow).join('')||'<div class="empty">Aucun passage.</div>'}</div>`;
+}
+
+function vPassages(){
+  let ls=[...S.passages];
+  if(UI.ptab==='nf')ls=ls.filter(p=>!p.facture);if(UI.ptab==='f')ls=ls.filter(p=>p.facture);
+  if(UI.pclient)ls=ls.filter(p=>p.clientId===UI.pclient);
+  ls.sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
+  return `<h1>Passages</h1>
+  <div class="seg">${[['tous','Tous'],['nf','À facturer'],['f','Facturés']].map(([k,t])=>`<button data-act="ptab" data-v="${k}" aria-pressed="${UI.ptab===k}">${t}</button>`).join('')}</div>
+  <select id="pclient" aria-label="Client"><option value="">Tous les clients</option>${clientOpts(UI.pclient)}</select>
+  <button class="btn y" data-act="newPass">+ Nouveau passage</button>
+  <div class="list">${ls.map(passRow).join('')||'<div class="empty">Aucun passage.</div>'}</div>`;
+}
+function clientOpts(sel){return [...S.clients].sort((a,b)=>cname(a).localeCompare(cname(b),'fr')).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(cname(c))}</option>`).join('')}
+
+function vStock(){
+  const cats=[...new Set(S.produits.map(p=>p.cat||'Autre'))].sort();
+  let ls=S.produits;if(UI.stab==='bas')ls=ls.filter(p=>num(p.stock)<=num(p.seuil));
+  const val=S.produits.reduce((s,p)=>s+num(p.stock)*num(p.prix),0);
+  const m=today().slice(0,7);const out={};S.passages.filter(p=>p.date.startsWith(m)).forEach(p=>p.lignes.forEach(l=>out[l.pid]=(out[l.pid]||0)+num(l.q)));
+  return `<h1>Stock produits</h1>
+  <div class="grid2"><div class="tile"><span class="n">${S.produits.length}</span><small>produits</small></div><div class="tile"><span class="n">${eur(val)}</span><small>valeur du stock (prix de vente HT)</small></div></div>
+  <div class="seg">${[['tous','Tous'],['bas','Stock bas']].map(([k,t])=>`<button data-act="stab" data-v="${k}" aria-pressed="${UI.stab===k}">${t}</button>`).join('')}</div>
+  <button class="btn" data-act="newProd">+ Nouveau produit</button>
+  ${cats.map(cat=>{const ps=ls.filter(p=>(p.cat||'Autre')===cat);if(!ps.length)return'';return `<div class="sec"><span class="lbl">${esc(cat)}</span></div><div class="list">${ps.map(p=>{const lowp=num(p.stock)<=num(p.seuil);const pc=Math.min(100,num(p.stock)/Math.max(num(p.seuil)*3,1)*100);
+    return `<div class="row" style="flex-wrap:wrap"><button class="t" style="border:0;background:none;padding:0;text-align:left;flex:1" data-act="editProd" data-id="${esc(p.id)}"><b>${esc(p.nom)}</b><small>${eur(p.prix)} HT / ${esc(p.unite)}${out[p.id]?' · '+fq(out[p.id])+' sortis ce mois':''}</small><span class="stockbar ${lowp?'low':''}"><i style="width:${pc}%"></i></span></button>
+    <span class="qty"><button data-act="st" data-id="${esc(p.id)}" data-d="-1" aria-label="Retirer 1">−</button><b ${lowp?'style="color:var(--bad)"':''}>${fq(p.stock)} <small>${esc(p.unite)}</small></b><button data-act="st" data-id="${esc(p.id)}" data-d="1" aria-label="Ajouter 1">+</button></span></div>`}).join('')}</div>`}).join('')||'<div class="empty">Aucun produit.</div>'}`;
+}
+
+function factData(){
+  const m=today().slice(0,7);const du=UI.du||m+'-01',au=UI.au||today();
+  let ps=S.passages.filter(p=>p.date>=du&&p.date<=au&&(!UI.onlyNF||!p.facture)&&(!UI.fc||p.clientId===UI.fc));
+  ps.sort((a,b)=>a.date.localeCompare(b.date));
+  const by={};ps.forEach(p=>{(by[p.clientId]=by[p.clientId]||[]).push(p)});
+  const groups=Object.entries(by).map(([cid,list])=>{const c=cl(cid);const prods={};list.forEach(p=>p.lignes.forEach(l=>prods[l.pid]=(prods[l.pid]||0)+num(l.q)));
+    const lines=Object.entries(prods).map(([pid,q])=>{const p=pr(pid)||{nom:'Produit supprimé',unite:'',prix:0};return{nom:p.nom,unite:p.unite,q,pu:num(p.prix),t:q*num(p.prix)}});
+    const nmo=list.filter(p=>p.mo).length,tarif=c?num(c.tarif):0;
+    const ht=lines.reduce((s,l)=>s+l.t,0)+nmo*tarif;const tva=ht*num(S.cfg.tva)/100;
+    return{cid,c,list,lines,nmo,tarif,ht,tva,ttc:ht+tva}});
+  return{du,au,groups};
+}
+function vFacture(){
+  const {du,au,groups}=factData();const tot=groups.reduce((s,g)=>s+g.ht,0);
+  return `<h1>Facturation</h1>
+  <div class="card"><div class="fg">
+    <label class="f w">Client<select id="fc"><option value="">Tous les clients</option>${clientOpts(UI.fc)}</select></label>
+    <label class="f">Du<input id="du" type="date" value="${esc(du)}"></label><label class="f">Au<input id="au" type="date" value="${esc(au)}"></label></div>
+    <div class="seg">${[['1','Non facturés'],['0','Tous']].map(([k,t])=>`<button data-act="nf" data-v="${k}" aria-pressed="${String(+UI.onlyNF)===k}">${t}</button>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Total HT période</span><span style="font-size:30px;font-weight:500;color:var(--ye)">${eur(tot)}</span></div>
+    ${groups.length?`<div class="btns"><button class="btn sm" data-act="csv">Exporter en CSV (Excel)</button><button class="btn ghost sm" data-act="csvDetail">CSV détaillé</button></div>`:''}
+  </div>
+  ${groups.map(g=>`<div class="card"><div class="sec" style="margin:0"><h2>${esc(cname(g.c))}</h2><span class="pill">${g.list.length} passage${g.list.length>1?'s':''}</span></div>
+    <p class="note" style="margin:0">${g.list.map(p=>fd(p.date)).join(' · ')}</p>
+    <table><thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">PU HT</th><th class="n">Total</th></tr></thead><tbody>
+    ${g.nmo?`<tr><td>Entretien piscine (passage)</td><td class="n">${g.nmo}</td><td class="n">${eur(g.tarif)}</td><td class="n">${eur(g.nmo*g.tarif)}</td></tr>`:''}
+    ${g.lines.map(l=>`<tr><td>${esc(l.nom)}</td><td class="n">${fq(l.q)} ${esc(l.unite)}</td><td class="n">${eur(l.pu)}</td><td class="n">${eur(l.t)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="3">Total HT</td><td class="n">${eur(g.ht)}</td></tr><tr class="tot"><td colspan="3">TVA ${fq(S.cfg.tva)} %</td><td class="n">${eur(g.tva)}</td></tr><tr class="ttc"><td colspan="3">Total TTC</td><td class="n">${eur(g.ttc)}</td></tr></tbody></table>
+    <div class="btns"><button class="btn ghost sm" data-act="copy" data-id="${esc(g.cid)}">Copier le récap</button><button class="btn y sm" data-act="mark" data-id="${esc(g.cid)}">Marquer facturé</button></div>
+  </div>`).join('')||'<div class="empty">Rien à facturer sur cette période.</div>'}`;
+}
+
+function vSettings(){
+  return `<button class="back" data-act="go" data-v="accueil">‹ Accueil</button><h1>Réglages</h1>
+  <div class="card"><label class="f">Nom de l'entreprise<input id="sEnt" value="${esc(S.cfg.ent)}" placeholder="Ex. : Côte Bleue Piscines"></label>
+  <label class="f">Taux de TVA (%)<input id="sTva" inputmode="decimal" value="${esc(S.cfg.tva)}"></label>
+  <label class="f">Check-list des passages (une tâche par ligne)<textarea id="sChk" style="min-height:220px">${esc(S.cfg.checks.join('\n'))}</textarea></label>
+  <button class="btn" data-act="saveCfg">Enregistrer</button></div>
+  <div class="card"><h2>Sauvegarde</h2><p class="note" style="margin:0">Tes données sont enregistrées dans le téléphone, pas sur internet. Si tu désinstalles l'appli ou vides les données du navigateur, elles sont perdues : télécharge une sauvegarde chaque semaine (tu peux l'envoyer par mail ou la mettre sur Drive).</p>
+  <div class="btns"><button class="btn ghost sm" data-act="backup">Télécharger une sauvegarde</button><label class="btn ghost sm" style="display:grid;place-items:center">Restaurer<input id="restore" type="file" accept=".json,application/json" hidden></label></div></div>
+  <div class="card"><h2>Effacer</h2>
+  ${S.demo?'<button class="btn bad" data-act="wipe" data-v="demo">Effacer les données d\'exemple</button>':''}
+  <button class="btn bad" data-act="wipe" data-v="all">Tout effacer</button></div>`;
+}
+
+/* ---------- formulaires (feuilles) ---------- */
+function openSheet(title,html,mount){const m=$('#modal');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button class="x" data-close aria-label="Fermer">×</button></header>${html}</div>`;m.hidden=false;
+  m.onclick=e=>{if(e.target===m||e.target.closest('[data-close]'))closeSheet()};mount&&mount(m.querySelector('.sheet'))}
+function closeSheet(){const m=$('#modal');m.hidden=true;m.innerHTML=''}
+const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+const fv=(f,n)=>(f.elements[n]?.value??'').trim();
+function confirmBtn(btn,fn){if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;const t=btn.textContent;btn.textContent='Confirmer ?';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent=t}},3000)}}
+
+function clientForm(id){
+  const c=id?cl(id):{type:'Particulier',contrat:'Hebdomadaire',actif:true,tarif:'',piscine:{}};
+  openSheet(id?'Modifier le client':'Nouveau client',`<form id="f" class="fg">
+  <label class="f w">Type de client<select name="type">${opt(['Particulier','Résidence / copro','Professionnel','Location saisonnière','Hôtel / camping','Collectivité','Autre'],c.type)}</select></label>
+  <label class="f">Nom<input name="nom" value="${esc(c.nom)}"></label><label class="f">Prénom<input name="prenom" value="${esc(c.prenom)}" placeholder="si connu"></label>
+  <label class="f w">Société / résidence<input name="societe" value="${esc(c.societe)}" placeholder="facultatif"></label>
+  <label class="f">Téléphone<input name="tel" type="tel" value="${esc(c.tel)}"></label><label class="f">E-mail<input name="email" type="email" value="${esc(c.email)}"></label>
+  <label class="f w">Adresse<input name="adresse" value="${esc(c.adresse)}"></label>
+  <label class="f w">Ville<input name="ville" value="${esc(c.ville)}"></label>
+  <label class="f w">Accès (code, clé, chien…)<input name="acces" value="${esc(c.acces)}"></label>
+  <label class="f">Contrat<select name="contrat">${opt(['Hebdomadaire','Tous les 15 jours','Mensuel','À la demande','Hivernage / remise en route'],c.contrat)}</select></label>
+  <label class="f">Tarif passage (€ HT)<input name="tarif" inputmode="decimal" value="${esc(c.tarif)}"></label>
+  <label class="f w">Notes<textarea name="notes">${esc(c.notes)}</textarea></label>
+  <label class="chk w"><input type="checkbox" name="actif" ${c.actif?'checked':''}>Client actif</label>
+  <button class="btn w" type="submit">Enregistrer</button>
+  ${id?'<button class="btn bad w" type="button" id="del">Supprimer ce client et ses passages</button>':''}</form>`,sh=>{
+    const f=sh.querySelector('#f');
+    f.onsubmit=e=>{e.preventDefault();
+      const d={type:fv(f,'type'),nom:fv(f,'nom'),prenom:fv(f,'prenom'),societe:fv(f,'societe'),tel:fv(f,'tel'),email:fv(f,'email'),adresse:fv(f,'adresse'),ville:fv(f,'ville'),acces:fv(f,'acces'),contrat:fv(f,'contrat'),tarif:num(fv(f,'tarif')),notes:fv(f,'notes'),actif:f.elements.actif.checked};
+      if(!d.nom&&!d.societe&&!d.prenom){toast('Indique au moins un nom');return}
+      if(id)Object.assign(cl(id),d);else{const n={id:uid(),...d,piscine:{}};S.clients.push(n);closeSheet();location.hash='client-'+n.id;save('Client ajouté');return}
+      closeSheet();save('Client enregistré')};
+    const del=sh.querySelector('#del');if(del)del.onclick=()=>confirmBtn(del,()=>{S.passages.filter(p=>p.clientId===id).forEach(p=>stock(p.lignes,1));S.passages=S.passages.filter(p=>p.clientId!==id);S.clients=S.clients.filter(x=>x.id!==id);closeSheet();location.hash='clients';save('Client supprimé')});
+  });
+}
+function poolForm(id){
+  const c=cl(id),p=c.piscine||{};
+  openSheet('La piscine',`<form id="f" class="fg">
+  <label class="f">Forme<select name="forme">${opt(['Rectangulaire','Ronde','Ovale','Haricot','Libre'],p.forme)}</select></label>
+  <label class="f">Implantation<select name="implantation">${opt(['Enterrée','Semi-enterrée','Hors-sol','Intérieure'],p.implantation)}</select></label>
+  <label class="f">Longueur / Ø (m)<input name="L" inputmode="decimal" value="${esc(p.L)}"></label><label class="f">Largeur (m)<input name="l" inputmode="decimal" value="${esc(p.l)}"></label>
+  <label class="f">Prof. mini (m)<input name="pmin" inputmode="decimal" value="${esc(p.pmin)}"></label><label class="f">Prof. maxi (m)<input name="pmax" inputmode="decimal" value="${esc(p.pmax)}"></label>
+  <label class="f w">Volume réel (m³) — vide = calculé<input name="vol" inputmode="decimal" value="${esc(p.vol)}" placeholder="calcul : ${fq(volume({...p,vol:''}))} m³"></label>
+  <label class="f">Revêtement<select name="revetement"><option></option>${opt(['Liner','PVC armé','Carrelage','Béton peint','Coque polyester','Enduit / résine'],p.revetement)}</select></label>
+  <label class="f">Filtration<select name="filtration"><option></option>${opt(['Sable','Verre','Zéolite','Cartouche','Diatomée','Poche'],p.filtration)}</select></label>
+  <label class="f w">Pompe (marque, puissance)<input name="pompe" value="${esc(p.pompe)}"></label>
+  <label class="f">Traitement<select name="traitement"><option></option>${opt(['Chlore (galets)','Électrolyse au sel','Régulation pH / Rx','Brome','Oxygène actif','PHMB','UV'],p.traitement)}</select></label>
+  <label class="f">Chauffage<select name="chauffage"><option></option>${opt(['Aucun','Pompe à chaleur','Réchauffeur électrique','Échangeur','Solaire'],p.chauffage)}</select></label>
+  <label class="f">Couverture<select name="couverture"><option></option>${opt(['Aucune','Bâche à bulles','Bâche à barres','Bâche d\'hivernage','Volet roulant','Abri'],p.couverture)}</select></label>
+  <label class="f">Robot<input name="robot" value="${esc(p.robot)}"></label>
+  <label class="f w">Local technique (emplacement)<input name="local" value="${esc(p.local)}"></label>
+  <label class="f w">Année de construction<input name="annee" inputmode="numeric" value="${esc(p.annee)}"></label>
+  <label class="f w">Remarques (fuites, pièces changées…)<textarea name="rem">${esc(p.rem)}</textarea></label>
+  <button class="btn w" type="submit">Enregistrer</button></form>`,sh=>{
+    const f=sh.querySelector('#f');f.onsubmit=e=>{e.preventDefault();const d={};['forme','implantation','L','l','pmin','pmax','vol','revetement','filtration','pompe','traitement','chauffage','couverture','robot','local','annee','rem'].forEach(k=>d[k]=fv(f,k));c.piscine=d;closeSheet();save('Piscine enregistrée')};
+  });
+}
+function stock(lines,sign){lines.forEach(l=>{const p=pr(l.pid);if(p)p.stock=Math.round((num(p.stock)+sign*num(l.q))*1000)/1000})}
+function passForm(id,cid){
+  const old=id?S.passages.find(p=>p.id===id):null;
+  const p=old?JSON.parse(JSON.stringify(old)):{clientId:cid||'',date:today(),heure:nowHM(),duree:'',checks:[],mes:{},lignes:[],notes:'',mo:true,facture:false};
+  if(!S.clients.length){toast('Ajoute d\'abord un client');return}
+  let lines=p.lignes.map(l=>({...l}));
+  const allChecks=[...new Set([...S.cfg.checks,...p.checks])];
+  openSheet(id?'Modifier le passage':'Nouveau passage',`<form id="f" class="fg">
+  <label class="f w">Client<select name="clientId" required><option value="">Choisir…</option>${clientOpts(p.clientId)}</select></label>
+  <label class="f">Date<input type="date" name="date" value="${esc(p.date)}" required></label><label class="f">Heure<input type="time" name="heure" value="${esc(p.heure)}"></label>
+  <span class="lbl w" style="margin-top:6px">Check-list</span>
+  <div class="w list">${allChecks.map((t,i)=>`<label class="chk"><input type="checkbox" name="ck" value="${esc(t)}" ${p.checks.includes(t)?'checked':''}>${esc(t)}</label>`).join('')}
+  <button type="button" class="btn ghost sm" id="all">Tout cocher</button></div>
+  <span class="lbl w" style="margin-top:6px">Analyse de l'eau</span>
+  ${Object.entries(RANGES).map(([k,[a,b,n]])=>`<label class="f">${n}${a!=null?` <small>(${fq(a)}–${fq(b)})</small>`:''}<input name="m_${k}" inputmode="decimal" value="${esc(p.mes[k])}"></label>`).join('')}
+  <span class="lbl w" style="margin-top:6px">Produits mis</span>
+  <div class="w list" id="lines"></div>
+  <div class="w pl" style="grid-template-columns:minmax(0,1fr) 5.2em 44px"><select id="np" aria-label="Produit"><option value="">Ajouter un produit…</option>${S.produits.map(x=>`<option value="${esc(x.id)}">${esc(x.nom)} (${esc(x.unite)})</option>`).join('')}</select><input id="nq" inputmode="decimal" value="1" aria-label="Quantité"><button type="button" id="add" style="color:var(--cy)" aria-label="Ajouter">+</button></div>
+  <label class="f w">Notes / ce qui a été fait<textarea name="notes">${esc(p.notes)}</textarea></label>
+  <label class="chk w"><input type="checkbox" name="mo" ${p.mo?'checked':''}>Compter la main d'œuvre (tarif du passage)</label>
+  <label class="chk w"><input type="checkbox" name="facture" ${p.facture?'checked':''}>Déjà facturé</label>
+  <button class="btn y w" type="submit">Enregistrer le passage</button>
+  ${id?'<button class="btn bad w" type="button" id="del">Supprimer ce passage</button>':''}</form>`,sh=>{
+    const f=sh.querySelector('#f'),box=sh.querySelector('#lines');
+    const draw=()=>{box.innerHTML=lines.map((l,i)=>{const x=pr(l.pid);return `<div class="pl"><span>${esc(x?x.nom:'Produit supprimé')}<br><small class="note">${x?eur(num(x.prix)*num(l.q))+' HT · stock '+fq(x.stock)+' '+esc(x.unite):''}</small></span><input data-i="${i}" inputmode="decimal" value="${esc(l.q)}" aria-label="Quantité"><button type="button" data-rm="${i}" aria-label="Retirer">×</button></div>`}).join('')||'<p class="note" style="margin:0">Aucun produit.</p>'};
+    draw();
+    box.oninput=e=>{const i=e.target.dataset.i;if(i!=null)lines[i].q=num(e.target.value)};
+    box.onclick=e=>{const i=e.target.dataset.rm;if(i!=null){lines.splice(+i,1);draw()}};
+    sh.querySelector('#add').onclick=()=>{const pid=sh.querySelector('#np').value,q=num(sh.querySelector('#nq').value);if(!pid||!q)return;const ex=lines.find(l=>l.pid===pid);if(ex)ex.q=num(ex.q)+q;else lines.push({pid,q});sh.querySelector('#np').value='';sh.querySelector('#nq').value='1';draw()};
+    sh.querySelector('#all').onclick=()=>f.querySelectorAll('[name=ck]').forEach(x=>x.checked=true);
+    f.onsubmit=e=>{e.preventDefault();
+      const cId=fv(f,'clientId');if(!cId){toast('Choisis un client');return}
+      const d={clientId:cId,date:fv(f,'date')||today(),heure:fv(f,'heure'),checks:[...f.querySelectorAll('[name=ck]:checked')].map(x=>x.value),mes:{},lignes:lines.filter(l=>num(l.q)>0).map(l=>({pid:l.pid,q:num(l.q)})),notes:fv(f,'notes'),mo:f.elements.mo.checked,facture:f.elements.facture.checked};
+      Object.keys(RANGES).forEach(k=>d.mes[k]=fv(f,'m_'+k));
+      if(old){stock(old.lignes,1);Object.assign(old,d);stock(old.lignes,-1)}else{S.passages.push({id:uid(),...d});stock(d.lignes,-1)}
+      closeSheet();save('Passage enregistré')};
+    const del=sh.querySelector('#del');if(del)del.onclick=()=>confirmBtn(del,()=>{stock(old.lignes,1);S.passages=S.passages.filter(x=>x.id!==id);closeSheet();save('Passage supprimé')});
+  });
+}
+function prodForm(id){
+  const p=id?pr(id):{cat:'Désinfection',unite:'kg',prix:'',stock:'',seuil:''};
+  openSheet(id?'Modifier le produit':'Nouveau produit',`<form id="f" class="fg">
+  <label class="f w">Nom<input name="nom" value="${esc(p.nom)}" required></label>
+  <label class="f">Catégorie<input name="cat" list="cats" value="${esc(p.cat)}"><datalist id="cats">${['Désinfection','Équilibre de l\'eau','Électrolyse','Clarifiant / floculant','Anti-algues','Hivernage','Entretien filtre','Pièces / accessoires','Autre'].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+  <label class="f">Unité<select name="unite">${opt(['kg','L','galet','sac','seau','bidon','pièce','dose'],p.unite)}</select></label>
+  <label class="f">Prix de vente HT / unité<input name="prix" inputmode="decimal" value="${esc(p.prix)}"></label>
+  <label class="f">En stock<input name="stock" inputmode="decimal" value="${esc(p.stock)}"></label>
+  <label class="f w">Alerte stock bas à partir de<input name="seuil" inputmode="decimal" value="${esc(p.seuil)}"></label>
+  <button class="btn w" type="submit">Enregistrer</button>
+  ${id?'<button class="btn bad w" type="button" id="del">Supprimer ce produit</button>':''}</form>`,sh=>{
+    const f=sh.querySelector('#f');f.onsubmit=e=>{e.preventDefault();const d={nom:fv(f,'nom'),cat:fv(f,'cat')||'Autre',unite:fv(f,'unite'),prix:num(fv(f,'prix')),stock:num(fv(f,'stock')),seuil:num(fv(f,'seuil'))};if(!d.nom)return;
+      if(id)Object.assign(pr(id),d);else S.produits.push({id:uid(),...d});closeSheet();save('Produit enregistré')};
+    const del=sh.querySelector('#del');if(del)del.onclick=()=>confirmBtn(del,()=>{S.produits=S.produits.filter(x=>x.id!==id);closeSheet();save('Produit supprimé')});
+  });
+}
+
+/* ---------- export ---------- */
+const csvc=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const dec=n=>String(Math.round(n*100)/100).replace('.',',');
+async function download(name,text){
+  const type=name.endsWith('.csv')?'text/csv':'application/json';
+  const blob=new Blob([text],{type});
+  try{const file=new File([blob],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Fichier enregistré');
+}
+
+function csvSummary(){const {du,au,groups}=factData();const r=[['Client','Du','Au','Désignation','Quantité','Unité','PU HT','Total HT']];
+  groups.forEach(g=>{if(g.nmo)r.push([cname(g.c),fd(du),fd(au),'Entretien piscine (passage)',g.nmo,'passage',dec(g.tarif),dec(g.nmo*g.tarif)]);g.lines.forEach(l=>r.push([cname(g.c),fd(du),fd(au),l.nom,dec(l.q),l.unite,dec(l.pu),dec(l.t)]));r.push([cname(g.c),'','','TOTAL HT','','','',dec(g.ht)],[cname(g.c),'','','TVA '+S.cfg.tva+' %','','','',dec(g.tva)],[cname(g.c),'','','TOTAL TTC','','','',dec(g.ttc)])});
+  return '﻿'+r.map(x=>x.map(csvc).join(';')).join('\r\n')}
+function csvDetail(){const {groups}=factData();const r=[['Date','Client','Désignation','Quantité','Unité','PU HT','Total HT','Tâches faites','Notes']];
+  groups.forEach(g=>g.list.forEach(p=>{if(p.mo)r.push([fd(p.date),cname(g.c),'Entretien piscine (passage)',1,'passage',dec(g.tarif),dec(g.tarif),p.checks.join(' / '),p.notes]);p.lignes.forEach(l=>{const x=pr(l.pid)||{nom:'?',unite:'',prix:0};r.push([fd(p.date),cname(g.c),x.nom,dec(l.q),x.unite,dec(x.prix),dec(num(x.prix)*l.q),'',''])})}));
+  return '﻿'+r.map(x=>x.map(csvc).join(';')).join('\r\n')}
+function recap(cid){const {du,au,groups}=factData();const g=groups.find(x=>x.cid===cid);if(!g)return'';
+  return [`${S.cfg.ent||''}`.trim(),`Récapitulatif d'entretien — ${cname(g.c)}`,`Période du ${fd(du)} au ${fd(au)}`,`Passages : ${g.list.map(p=>fd(p.date)).join(', ')}`,'',
+  ...(g.nmo?[`Entretien piscine : ${g.nmo} × ${eur(g.tarif)} = ${eur(g.nmo*g.tarif)}`]:[]),...g.lines.map(l=>`${l.nom} : ${fq(l.q)} ${l.unite} × ${eur(l.pu)} = ${eur(l.t)}`),'',
+  `Total HT : ${eur(g.ht)}`,`TVA ${fq(S.cfg.tva)} % : ${eur(g.tva)}`,`Total TTC : ${eur(g.ttc)}`].filter((x,i)=>i||x).join('\n')}
+
+/* ---------- événements ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.closest('#modal')&&!b.dataset.act)return;
+  const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
+  if(a==='go')go(v);
+  else if(a==='open')location.hash='client-'+id;
+  else if(a==='newClient')clientForm();
+  else if(a==='editClient')clientForm(id);
+  else if(a==='editPool')poolForm(id);
+  else if(a==='newPass')passForm(null,id);
+  else if(a==='editPass')passForm(id);
+  else if(a==='newProd')prodForm();
+  else if(a==='editProd')prodForm(id);
+  else if(a==='st'){const p=pr(id);p.stock=Math.max(0,num(p.stock)+num(b.dataset.d));save()}
+  else if(a==='ctab'){UI.ctab=v;render()}
+  else if(a==='ptab'){UI.ptab=v;render()}
+  else if(a==='stab'){UI.stab=v;render()}
+  else if(a==='nf'){UI.onlyNF=v==='1';render()}
+  else if(a==='factClient'){UI.fc=id;UI.onlyNF=true;const ps=S.passages.filter(p=>p.clientId===id&&!p.facture).map(p=>p.date).sort();UI.du=ps[0]||'';UI.au=today();go('facture')}
+  else if(a==='csv'){const {du,au}=factData();download(`facturation_${du}_${au}.csv`,csvSummary())}
+  else if(a==='csvDetail'){const {du,au}=factData();download(`passages_detail_${du}_${au}.csv`,csvDetail())}
+  else if(a==='copy'){const t=recap(id);navigator.clipboard.writeText(t).then(()=>toast('Récap copié'),()=>openSheet('Récap',`<pre class="copy">${esc(t)}</pre>`))}
+  else if(a==='mark')confirmBtn(b,()=>{const {groups}=factData();const g=groups.find(x=>x.cid===id);g&&g.list.forEach(p=>p.facture=true);save('Passages marqués facturés')});
+  else if(a==='saveCfg'){S.cfg.ent=$('#sEnt').value.trim();S.cfg.tva=num($('#sTva').value);S.cfg.checks=$('#sChk').value.split('\n').map(x=>x.trim()).filter(Boolean);save('Réglages enregistrés')}
+  else if(a==='backup')download(`pooly-pro-sauvegarde-${today()}.json`,JSON.stringify(S,null,1));
+  else if(a==='wipe')confirmBtn(b,()=>{if(v==='demo'||v==='all'){S.clients=[];S.passages=[];S.produits=v==='all'?[]:S.produits.map(p=>({...p,stock:0}));S.demo=false}save('Données effacées')});
+});
+function bindView(){
+  const q=$('#q');if(q)q.oninput=()=>{UI.q=q.value;const pos=q.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
+  const pc=$('#pclient');if(pc)pc.onchange=()=>{UI.pclient=pc.value;render()};
+  const fc=$('#fc');if(fc)fc.onchange=()=>{UI.fc=fc.value;render()};
+  const du=$('#du');if(du)du.onchange=()=>{UI.du=du.value;render()};
+  const au=$('#au');if(au)au.onchange=()=>{UI.au=au.value;render()};
+  const rs=$('#restore');if(rs)rs.onchange=async()=>{try{const d=JSON.parse(await rs.files[0].text());if(!d.clients||!d.passages)throw 0;S=d;save('Sauvegarde restaurée')}catch(_){toast('Fichier de sauvegarde invalide')}};
+}
+
+render();
+setSync('',S.savedAt?'Enregistré sur le téléphone':'Prêt');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
